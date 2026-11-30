@@ -1,6 +1,9 @@
 # SJH_IFE_time-distance
 Solar Jet Hunter front end for the Zooniverse Incubator Front End workshop. This front end is to annotate time-distance plots of solar jets.
 
+# Branch
+The branch `archive-main_summer_2026` is supposed to be an archive of the project such as it was during the Summer 2026, after the IFE workshop and before final tweaks associated with beta test and launch.
+
 # Quick start
 
 Check out this application at https://solarjethunter-velocity.streamlit.app/ 
