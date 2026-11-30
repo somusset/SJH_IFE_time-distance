@@ -546,6 +546,11 @@ with main:
     with st.expander("ℹ️ Why are we doing this in another website, rather than in the official Solar Jet Hunter page on Zooniverse?"):
         st.write(documentation["main_text"]["why_ife"]["text1"])
 
+    # add
+    st.write(" ")
+    st.write("#### Terms & Conditions")
+    st.write("This project's data is stored within the Zooniverse database and is governed by the Zooniverse Terms & Conditions ([User Agreement and Privacy Policy](https://www.zooniverse.org/privacy) and [Security Policy](https://www.zooniverse.org/security)).")
+
 # =========================================================
 # ------------------- COORDINATE MAPPING ------------------
 # =========================================================
