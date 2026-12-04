@@ -269,6 +269,36 @@ def create_classification(lines, comment, subject_id, started_at, token=None):
     return classification, response.json()
 
 
+def submit_classification(lines, comment, subject_id):
+    """Send the classification, then move to the next jet.
+    If the submission fails, stay on the current jet and show the error.
+    """
+    try:
+        payload, response = create_classification(
+            lines,
+            comment,
+            subject_id,
+            st.session_state["started_at"],
+            token=st.session_state.get("oauth_token"),
+        )
+    except Exception as e:
+        st.error(f"Failed to submit classification: {e}")
+        return
+    st.success("Classification submitted!")
+    # This will display the annotation json (for validation purpose here, should be commented in the final app)
+    st.json(payload)
+    next_jet()
+
+
+# --------- TALK ------------------------------------------
+
+TALK_URL = "https://www.zooniverse.org/projects/sophiemu/solar-jet-hunter/talk"
+
+def get_talk_url(subject_id):
+    """Talk page of one subject, where volunteers discuss that jet."""
+    return f"{TALK_URL}/subjects/{subject_id}"
+
+
 # =========================================================
 # -------------------- SESSION STATE ----------------------
 # =========================================================
@@ -332,7 +362,7 @@ with right:
                 st.session_state["oauth_token"] = None
                 st.rerun()
         
-        st.link_button("Talk", "https://www.zooniverse.org/projects/sophiemu/solar-jet-hunter/talk", width='stretch')
+        st.link_button("Talk", TALK_URL, width='stretch')
         st.link_button("Solar Jet Hunter (Zooniverse)", "https://www.zooniverse.org/projects/sophiemu/solar-jet-hunter", width='stretch')
 
 
@@ -601,29 +631,15 @@ with st.sidebar:
     # ---- Disable logic ----
     disable_submit_lines = not lines_drawn
 
-    if st.button("Submit lines", disabled = disable_submit_lines, width='stretch', help="Disabled until lines are drawn"):
+    submit_lines = st.button("Submit lines", disabled = disable_submit_lines, width='stretch', help="Disabled until lines are drawn")
+    # One click submits the lines and opens the Talk page of this jet in a new tab
+    submit_lines_and_talk = st.link_button("Submit lines & Talk", get_talk_url(current_subject_id), on_click="rerun",
+                                           disabled = disable_submit_lines, width='stretch', help="Disabled until lines are drawn")
+    if submit_lines or submit_lines_and_talk:
         if lines:
-            try:
-                payload, response = create_classification(
-                    lines,
-                    "",
-                    current_subject_id,
-                    st.session_state["started_at"],
-                    token=st.session_state.get("oauth_token"),
-                )
-                st.success("Classification submitted!")
-                # This will display the annotation json (for validation purpose here, should be commented in the final app)
-                st.json(payload)
-                # Reset started_at for next subject
-                st.session_state["started_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
-            except Exception as e:
-                st.error(f"Failed to submit classification: {e}")
-
-            next_jet()
+            submit_classification(lines, "", current_subject_id)
         else:
             st.warning("No line drawn. Please select one of the reasons below.")
-
-    st.button("Submit lines & Talk", disabled = disable_submit_lines, width='stretch', help="Disabled until lines are drawn")
 
     st.write("### If you do not see any ejection:")
     st.write("Play the video of the jet on the right to assess the situation, then pick one of the options below.")
@@ -649,28 +665,15 @@ with st.sidebar:
     # ---- Disable logic ----
     disable_submit = no_option_selected or lines_drawn
     # ---- Submit button ----
-    if st.button("Submit", disabled=disable_submit, width='stretch',
-                 help="Disabled when either no option is selected, or if lines exist"):
+    submit = st.button("Submit", disabled=disable_submit, width='stretch',
+                       help="Disabled when either no option is selected, or if lines exist")
+    # One click submits the option and opens the Talk page of this jet in a new tab
+    submit_and_talk = st.link_button("Submit & Talk", get_talk_url(current_subject_id), on_click="rerun",
+                                     disabled=disable_submit, width='stretch',
+                                     help="Disabled when either no option is selected, or if lines exist")
+    if submit or submit_and_talk:
         # this next one should not be needed because we disabled the button for line drawn, but keeping it just in case right now
         if lines:
             st.warning("Submit disabled: you have drawn lines. Clear them to classify.")
         else:
-            try:
-                payload, response = create_classification(
-                    "",
-                    str(selected),
-                    current_subject_id,
-                    st.session_state["started_at"],
-                    token=st.session_state.get("oauth_token"),
-                )
-                st.success("Classification submitted!")
-                # This will display the annotation json (for validation purpose here, should be commented in the final app)
-                st.json(payload)
-                # Reset started_at for next subject
-                st.session_state["started_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
-            except Exception as e:
-                st.error(f"Failed to submit classification: {e}")
-            next_jet()
-
-    submit_and_talk = st.button("Submit & Talk", disabled=disable_submit, width='stretch',
-                                help="Disabled when either no option is selected, or if lines exist")
+            submit_classification("", str(selected), current_subject_id)
